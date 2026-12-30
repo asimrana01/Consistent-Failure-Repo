@@ -91,12 +91,17 @@ try {
     nodeImage,'npm',existsSync('package-lock.json')?'ci':'install','--ignore-scripts',
     '--no-audit','--no-fund',...(existsSync('package-lock.json')?[]:['--package-lock=false']));
   if (run('docker',['image','inspect',pgImage]).code !== 0) docker('pull',pgImage);
+  const failedFiles = [];
   for (const file of files) {
     if (attempt(file,0).passed) continue;
     process.exitCode = 1;
     const attempts = [];
     for (let n=1;n<=5;n++) attempts.push(attempt(file,n));
     publish(file,attempts);
+    failedFiles.push(file);
+  }
+  if (failedFiles.length && process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, 'failed_files=' + JSON.stringify(failedFiles) + '\n');
   }
 } finally {
   run('docker',['rm','-f',scope]);
