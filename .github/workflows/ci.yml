@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      fixture:
+        description: Test selection
+        type: choice
+        options: [suite, orders, stable]
+        default: suite
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ReproTrace Docker tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+      - name: Run tests and reproduce failures five times
+        env:
+          FIXTURE: ${{ inputs.fixture || 'suite' }}
+        run: node .github/scripts/reproduce.mjs
